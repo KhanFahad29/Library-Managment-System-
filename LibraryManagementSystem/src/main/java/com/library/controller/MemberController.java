@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/members")
 @CrossOrigin(
-        origins = "http://localhost:5173",
+        originPatterns = {
+                "http://localhost:5173",
+                "https://*.vercel.app"
+        },
         allowCredentials = "true"
 )
 public class MemberController {

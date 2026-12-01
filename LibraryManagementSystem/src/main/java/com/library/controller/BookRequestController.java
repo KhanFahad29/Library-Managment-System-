@@ -16,7 +16,10 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/requests")
 @CrossOrigin(
-        origins = "http://localhost:5173",
+        originPatterns = {
+                "http://localhost:5173",
+                "https://*.vercel.app"
+        },
         allowCredentials = "true"
 )
 public class BookRequestController {

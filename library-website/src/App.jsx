@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 
-const API = 'http://localhost:8081/api'
+const API = 'https://library-managment-system-36nl.onrender.com/api'
 
 const apiFetch = (url, options = {}) =>
     fetch(`${API}${url}`, { credentials: 'include', ...options })
