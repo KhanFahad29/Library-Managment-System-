@@ -4,193 +4,241 @@ package com.library.dao;
 import com.library.model.Loan;
 import com.library.util.DatabaseConnection;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.ArrayList;
 
 public class LoanDAO {
 
-    // Issue a book
     public boolean issueBook(Loan loan) {
 
-        String checkAndUpdateBook =
-                "UPDATE books SET quantity = quantity - 1 WHERE id = ? AND quantity > 0";
+        String bookSql =
+                "SELECT title, quantity FROM books WHERE id=?";
 
-        String insertLoan =
-                "INSERT INTO loans (book_id, member_id, issue_date, due_date, return_date) VALUES (?, ?, ?, ?, ?)";
+        String memberSql =
+                "SELECT name FROM members WHERE id=?";
 
-        try (Connection conn = DatabaseConnection.getConnection()) {
+        String updateSql = """
+                UPDATE books SET quantity=quantity-1
+                WHERE id=? AND quantity>0
+                """;
 
-            conn.setAutoCommit(false);
+        String insertSql = """
+                INSERT INTO loans
+                (book_id, member_id, book_title, member_name,
+                 issue_date, due_date, return_date)
+                VALUES (?, ?, ?, ?, ?, ?, NULL)
+                """;
 
-            try (PreparedStatement bookStatement =
-                         conn.prepareStatement(checkAndUpdateBook);
-                 PreparedStatement loanStatement =
-                         conn.prepareStatement(insertLoan)) {
+        try (Connection con = DatabaseConnection.getConnection()) {
 
-                bookStatement.setInt(1, loan.getBookId());
+            con.setAutoCommit(false);
 
-                int updatedBooks = bookStatement.executeUpdate();
+            try {
+                String bookTitle;
+                String memberName;
 
-                if (updatedBooks == 0) {
-                    conn.rollback();
-                    return false;
+                try (PreparedStatement ps = con.prepareStatement(bookSql)) {
+                    ps.setInt(1, loan.getBookId());
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next() || rs.getInt("quantity") <= 0) {
+                            con.rollback();
+                            return false;
+                        }
+
+                        bookTitle = rs.getString("title");
+                    }
                 }
 
-                loanStatement.setInt(1, loan.getBookId());
-                loanStatement.setInt(2, loan.getMemberId());
-                loanStatement.setString(3, loan.getIssueDate());
-                loanStatement.setString(4, loan.getDueDate());
-                loanStatement.setString(5, loan.getReturnDate());
+                try (PreparedStatement ps = con.prepareStatement(memberSql)) {
+                    ps.setInt(1, loan.getMemberId());
 
-                loanStatement.executeUpdate();
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            con.rollback();
+                            return false;
+                        }
 
-                conn.commit();
+                        memberName = rs.getString("name");
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(updateSql)) {
+                    ps.setInt(1, loan.getBookId());
+
+                    if (ps.executeUpdate() == 0) {
+                        con.rollback();
+                        return false;
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(insertSql)) {
+                    ps.setInt(1, loan.getBookId());
+                    ps.setInt(2, loan.getMemberId());
+                    ps.setString(3, bookTitle);
+                    ps.setString(4, memberName);
+                    ps.setString(5, loan.getIssueDate());
+                    ps.setString(6, loan.getDueDate());
+
+                    ps.executeUpdate();
+                }
+
+                con.commit();
                 return true;
 
             } catch (SQLException e) {
-                conn.rollback();
-                System.out.println(e.getMessage());
-                return false;
+                con.rollback();
+                throw e;
+            } finally {
+                con.setAutoCommit(true);
             }
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }
 
-    // Get all loans (Admin)
     public ArrayList<Loan> getAllLoans() {
 
         ArrayList<Loan> loans = new ArrayList<>();
 
-        String sql = "SELECT * FROM loans";
+        String sql = "SELECT * FROM loans ORDER BY id DESC";
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-
-                Loan loan = new Loan();
-
-                loan.setId(rs.getInt("id"));
-                loan.setBookId(rs.getInt("book_id"));
-                loan.setMemberId(rs.getInt("member_id"));
-                loan.setIssueDate(rs.getString("issue_date"));
-                loan.setDueDate(rs.getString("due_date"));
-                loan.setReturnDate(rs.getString("return_date"));
-
-                loans.add(loan);
+                loans.add(mapLoan(rs));
             }
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
         }
 
         return loans;
     }
 
-    // Get loans of a specific student
     public ArrayList<Loan> getLoansByMemberId(int memberId) {
 
         ArrayList<Loan> loans = new ArrayList<>();
 
-        String sql = "SELECT * FROM loans WHERE member_id = ?";
+        String sql = """
+                SELECT * FROM loans
+                WHERE member_id=? ORDER BY id DESC
+                """;
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-            pstmt.setInt(1, memberId);
+            ps.setInt(1, memberId);
 
-            try (ResultSet rs = pstmt.executeQuery()) {
-
+            try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-
-                    Loan loan = new Loan();
-
-                    loan.setId(rs.getInt("id"));
-                    loan.setBookId(rs.getInt("book_id"));
-                    loan.setMemberId(rs.getInt("member_id"));
-                    loan.setIssueDate(rs.getString("issue_date"));
-                    loan.setDueDate(rs.getString("due_date"));
-                    loan.setReturnDate(rs.getString("return_date"));
-
-                    loans.add(loan);
+                    loans.add(mapLoan(rs));
                 }
             }
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
         }
 
         return loans;
     }
 
-    // Return a book
+    private Loan mapLoan(ResultSet rs) throws SQLException {
+
+        Loan loan = new Loan();
+
+        loan.setId(rs.getInt("id"));
+
+        int bookId = rs.getInt("book_id");
+        loan.setBookId(rs.wasNull() ? null : bookId);
+
+        int memberId = rs.getInt("member_id");
+        loan.setMemberId(rs.wasNull() ? null : memberId);
+
+        loan.setBookTitle(rs.getString("book_title"));
+        loan.setMemberName(rs.getString("member_name"));
+        loan.setIssueDate(rs.getString("issue_date"));
+        loan.setDueDate(rs.getString("due_date"));
+        loan.setReturnDate(rs.getString("return_date"));
+
+        return loan;
+    }
+
     public boolean returnBook(int loanId, String returnDate) {
 
-        String findLoan =
-                "SELECT book_id, return_date FROM loans WHERE id = ?";
+        String findSql = """
+                SELECT book_id, return_date
+                FROM loans WHERE id=?
+                """;
 
-        String updateLoan =
-                "UPDATE loans SET return_date = ? WHERE id = ? AND return_date IS NULL";
+        try (Connection con = DatabaseConnection.getConnection()) {
 
-        String updateBook =
-                "UPDATE books SET quantity = quantity + 1 WHERE id = ?";
+            con.setAutoCommit(false);
 
-        try (Connection conn = DatabaseConnection.getConnection()) {
+            try {
+                Integer bookId = null;
 
-            conn.setAutoCommit(false);
+                try (PreparedStatement ps = con.prepareStatement(findSql)) {
 
-            try (PreparedStatement findStatement =
-                         conn.prepareStatement(findLoan)) {
+                    ps.setInt(1, loanId);
 
-                findStatement.setInt(1, loanId);
+                    try (ResultSet rs = ps.executeQuery()) {
 
-                int bookId;
+                        if (!rs.next() || rs.getString("return_date") != null) {
+                            con.rollback();
+                            return false;
+                        }
 
-                try (ResultSet rs = findStatement.executeQuery()) {
+                        int id = rs.getInt("book_id");
 
-                    if (!rs.next() || rs.getString("return_date") != null) {
-                        conn.rollback();
-                        return false;
+                        if (!rs.wasNull()) {
+                            bookId = id;
+                        }
                     }
-
-                    bookId = rs.getInt("book_id");
                 }
 
-                try (PreparedStatement loanStatement =
-                             conn.prepareStatement(updateLoan);
-                     PreparedStatement bookStatement =
-                             conn.prepareStatement(updateBook)) {
+                String updateLoanSql =
+                        "UPDATE loans SET return_date=? WHERE id=? AND return_date IS NULL";
 
-                    loanStatement.setString(1, returnDate);
-                    loanStatement.setInt(2, loanId);
+                try (PreparedStatement ps = con.prepareStatement(updateLoanSql)) {
 
-                    if (loanStatement.executeUpdate() == 0) {
-                        conn.rollback();
+                    ps.setString(1, returnDate);
+                    ps.setInt(2, loanId);
+
+                    if (ps.executeUpdate() == 0) {
+                        con.rollback();
                         return false;
                     }
-
-                    bookStatement.setInt(1, bookId);
-                    bookStatement.executeUpdate();
-
-                    conn.commit();
-                    return true;
                 }
+
+                // Deleted book ki quantity update nahi hogi.
+                if (bookId != null) {
+
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "UPDATE books SET quantity=quantity+1 WHERE id=?")) {
+
+                        ps.setInt(1, bookId);
+                        ps.executeUpdate();
+                    }
+                }
+
+                con.commit();
+                return true;
 
             } catch (SQLException e) {
-                conn.rollback();
-                System.out.println(e.getMessage());
-                return false;
+                con.rollback();
+                throw e;
+
+            } finally {
+                con.setAutoCommit(true);
             }
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }

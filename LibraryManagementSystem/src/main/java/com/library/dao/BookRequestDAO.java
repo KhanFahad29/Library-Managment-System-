@@ -4,31 +4,31 @@ package com.library.dao;
 import com.library.model.BookRequest;
 import com.library.util.DatabaseConnection;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.ArrayList;
 
 public class BookRequestDAO {
 
-    // Student sends a book request
     public boolean createRequest(BookRequest request) {
 
         String sql = """
-                INSERT INTO book_requests
-                (book_id, member_id, status, request_date)
-                VALUES (?, ?, 'PENDING', ?)
-                """;
+            INSERT INTO book_requests
+            (book_id, member_id, book_title, member_name,
+             status, request_date)
+            SELECT b.id, m.id, b.title, m.name, ?, ?
+            FROM books b, members m
+            WHERE b.id=? AND m.id=?
+        """;
 
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-            statement.setInt(1, request.getBookId());
-            statement.setInt(2, request.getMemberId());
-            statement.setString(3, request.getRequestDate());
+            ps.setString(1, request.getStatus());
+            ps.setString(2, request.getRequestDate());
+            ps.setInt(3, request.getBookId());
+            ps.setInt(4, request.getMemberId());
 
-            return statement.executeUpdate() > 0;
+            return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
             e.printStackTrace();
@@ -36,29 +36,18 @@ public class BookRequestDAO {
         }
     }
 
-    // Get all requests (Admin)
     public ArrayList<BookRequest> getAllRequests() {
 
         ArrayList<BookRequest> requests = new ArrayList<>();
 
         String sql = "SELECT * FROM book_requests ORDER BY id DESC";
 
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-            while (result.next()) {
-
-                BookRequest request = new BookRequest();
-
-                request.setId(result.getInt("id"));
-                request.setBookId(result.getInt("book_id"));
-                request.setMemberId(result.getInt("member_id"));
-                request.setStatus(result.getString("status"));
-                request.setRequestDate(result.getString("request_date"));
-                request.setProcessedDate(result.getString("processed_date"));
-
-                requests.add(request);
+            while (rs.next()) {
+                requests.add(mapRequest(rs));
             }
 
         } catch (SQLException e) {
@@ -68,36 +57,23 @@ public class BookRequestDAO {
         return requests;
     }
 
-    // Get requests of a specific student
     public ArrayList<BookRequest> getRequestsByMemberId(int memberId) {
 
         ArrayList<BookRequest> requests = new ArrayList<>();
 
         String sql = """
-                SELECT * FROM book_requests
-                WHERE member_id = ?
-                ORDER BY id DESC
-                """;
+            SELECT * FROM book_requests
+            WHERE member_id=? ORDER BY id DESC
+        """;
 
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-            statement.setInt(1, memberId);
+            ps.setInt(1, memberId);
 
-            try (ResultSet result = statement.executeQuery()) {
-
-                while (result.next()) {
-
-                    BookRequest request = new BookRequest();
-
-                    request.setId(result.getInt("id"));
-                    request.setBookId(result.getInt("book_id"));
-                    request.setMemberId(result.getInt("member_id"));
-                    request.setStatus(result.getString("status"));
-                    request.setRequestDate(result.getString("request_date"));
-                    request.setProcessedDate(result.getString("processed_date"));
-
-                    requests.add(request);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    requests.add(mapRequest(rs));
                 }
             }
 
@@ -108,106 +84,140 @@ public class BookRequestDAO {
         return requests;
     }
 
-    // Admin approves a request
+    private BookRequest mapRequest(ResultSet rs) throws SQLException {
+
+        BookRequest request = new BookRequest();
+
+        request.setId(rs.getInt("id"));
+
+        int bookId = rs.getInt("book_id");
+        request.setBookId(rs.wasNull() ? null : bookId);
+
+        int memberId = rs.getInt("member_id");
+        request.setMemberId(rs.wasNull() ? null : memberId);
+
+        request.setBookTitle(rs.getString("book_title"));
+        request.setMemberName(rs.getString("member_name"));
+        request.setStatus(rs.getString("status"));
+        request.setRequestDate(rs.getString("request_date"));
+        request.setProcessedDate(rs.getString("processed_date"));
+
+        return request;
+    }
+
     public boolean approveRequest(
             int requestId,
             String issueDate,
             String dueDate,
             String processedDate) {
 
-        String findRequest = """
-                SELECT book_id, member_id
-                FROM book_requests
-                WHERE id = ? AND status = 'PENDING'
-                """;
+        String findSql = """
+            SELECT book_id, member_id, book_title, member_name
+            FROM book_requests
+            WHERE id=? AND status='PENDING'
+        """;
 
-        String updateBook = """
-                UPDATE books
-                SET quantity = quantity - 1
-                WHERE id = ? AND quantity > 0
-                """;
+        try (Connection con = DatabaseConnection.getConnection()) {
 
-        String insertLoan = """
-                INSERT INTO loans
-                (book_id, member_id, issue_date, due_date)
-                VALUES (?, ?, ?, ?)
-                """;
-
-        String updateRequest = """
-                UPDATE book_requests
-                SET status = 'APPROVED', processed_date = ?
-                WHERE id = ? AND status = 'PENDING'
-                """;
-
-        try (Connection connection = DatabaseConnection.getConnection()) {
-
-            connection.setAutoCommit(false);
+            con.setAutoCommit(false);
 
             try {
+                Integer bookId;
+                Integer memberId;
+                String bookTitle;
+                String memberName;
 
-                int bookId;
-                int memberId;
+                try (PreparedStatement ps = con.prepareStatement(findSql)) {
 
-                try (PreparedStatement statement =
-                             connection.prepareStatement(findRequest)) {
+                    ps.setInt(1, requestId);
 
-                    statement.setInt(1, requestId);
+                    try (ResultSet rs = ps.executeQuery()) {
 
-                    try (ResultSet result = statement.executeQuery()) {
-
-                        if (!result.next()) {
-                            connection.rollback();
+                        if (!rs.next()) {
+                            con.rollback();
                             return false;
                         }
 
-                        bookId = result.getInt("book_id");
-                        memberId = result.getInt("member_id");
+                        int b = rs.getInt("book_id");
+                        bookId = rs.wasNull() ? null : b;
+
+                        int m = rs.getInt("member_id");
+                        memberId = rs.wasNull() ? null : m;
+
+                        bookTitle = rs.getString("book_title");
+                        memberName = rs.getString("member_name");
                     }
                 }
 
-                // Decrease book quantity
-                try (PreparedStatement statement =
-                             connection.prepareStatement(updateBook)) {
+                if (bookId == null || memberId == null) {
+                    con.rollback();
+                    return false;
+                }
 
-                    statement.setInt(1, bookId);
+                String updateBookSql = """
+                    UPDATE books
+                    SET quantity = quantity - 1
+                    WHERE id=? AND quantity>0
+                """;
 
-                    if (statement.executeUpdate() == 0) {
-                        connection.rollback();
+                try (PreparedStatement ps =
+                             con.prepareStatement(updateBookSql)) {
+
+                    ps.setInt(1, bookId);
+
+                    if (ps.executeUpdate() == 0) {
+                        con.rollback();
                         return false;
                     }
                 }
 
-                // Create student loan
-                try (PreparedStatement statement =
-                             connection.prepareStatement(insertLoan)) {
+                String insertLoanSql = """
+                    INSERT INTO loans
+                    (book_id, member_id, book_title, member_name,
+                     issue_date, due_date, return_date)
+                    VALUES (?, ?, ?, ?, ?, ?, NULL)
+                """;
 
-                    statement.setInt(1, bookId);
-                    statement.setInt(2, memberId);
-                    statement.setString(3, issueDate);
-                    statement.setString(4, dueDate);
+                try (PreparedStatement ps =
+                             con.prepareStatement(insertLoanSql)) {
 
-                    statement.executeUpdate();
+                    ps.setInt(1, bookId);
+                    ps.setInt(2, memberId);
+                    ps.setString(3, bookTitle);
+                    ps.setString(4, memberName);
+                    ps.setString(5, issueDate);
+                    ps.setString(6, dueDate);
+
+                    ps.executeUpdate();
                 }
 
-                // Update request status
-                try (PreparedStatement statement =
-                             connection.prepareStatement(updateRequest)) {
+                String updateRequestSql = """
+                    UPDATE book_requests
+                    SET status='APPROVED', processed_date=?
+                    WHERE id=? AND status='PENDING'
+                """;
 
-                    statement.setString(1, processedDate);
-                    statement.setInt(2, requestId);
+                try (PreparedStatement ps =
+                             con.prepareStatement(updateRequestSql)) {
 
-                    if (statement.executeUpdate() == 0) {
-                        connection.rollback();
+                    ps.setString(1, processedDate);
+                    ps.setInt(2, requestId);
+
+                    if (ps.executeUpdate() == 0) {
+                        con.rollback();
                         return false;
                     }
                 }
 
-                connection.commit();
+                con.commit();
                 return true;
 
             } catch (SQLException e) {
-                connection.rollback();
+                con.rollback();
                 throw e;
+
+            } finally {
+                con.setAutoCommit(true);
             }
 
         } catch (SQLException e) {
@@ -216,22 +226,21 @@ public class BookRequestDAO {
         }
     }
 
-    // Admin rejects a request
     public boolean rejectRequest(int requestId, String processedDate) {
 
         String sql = """
-                UPDATE book_requests
-                SET status = 'REJECTED', processed_date = ?
-                WHERE id = ? AND status = 'PENDING'
-                """;
+            UPDATE book_requests
+            SET status='REJECTED', processed_date=?
+            WHERE id=? AND status='PENDING'
+        """;
 
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-            statement.setString(1, processedDate);
-            statement.setInt(2, requestId);
+            ps.setString(1, processedDate);
+            ps.setInt(2, requestId);
 
-            return statement.executeUpdate() > 0;
+            return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
             e.printStackTrace();

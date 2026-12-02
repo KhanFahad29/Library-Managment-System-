@@ -4,141 +4,137 @@ package com.library.dao;
 import com.library.model.Member;
 import com.library.util.DatabaseConnection;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.ArrayList;
 
 public class MemberDAO {
 
-    // Add new member
     public boolean addMember(Member member) {
+        String sql = """
+            INSERT INTO members (name, email, phone, registration_date)
+            VALUES (?, ?, ?, ?)
+        """;
 
-        String sql = "INSERT INTO members (name, email, phone, registration_date) VALUES (?, ?, ?, ?)";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            ps.setString(1, member.getName());
+            ps.setString(2, member.getEmail());
+            ps.setString(3, member.getPhone());
+            ps.setString(4, member.getRegistrationDate());
 
-            pstmt.setString(1, member.getName());
-            pstmt.setString(2, member.getEmail());
-            pstmt.setString(3, member.getPhone());
-            pstmt.setString(4, member.getRegistrationDate());
-
-            return pstmt.executeUpdate() > 0;
+            return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }
 
-    // Get all members
     public ArrayList<Member> getAllMembers() {
-
         ArrayList<Member> members = new ArrayList<>();
-
         String sql = "SELECT * FROM members";
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-
                 Member member = new Member();
 
                 member.setId(rs.getInt("id"));
                 member.setName(rs.getString("name"));
                 member.setEmail(rs.getString("email"));
                 member.setPhone(rs.getString("phone"));
-                member.setRegistrationDate(rs.getString("registration_date"));
+                member.setRegistrationDate(
+                        rs.getString("registration_date")
+                );
 
                 members.add(member);
             }
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
         }
 
         return members;
     }
 
-    // Search member
     public ArrayList<Member> searchMember(String keyword) {
-
         ArrayList<Member> members = new ArrayList<>();
 
-        String sql = "SELECT * FROM members WHERE name LIKE ? OR email LIKE ? OR phone LIKE ?";
+        String sql = """
+            SELECT * FROM members
+            WHERE name LIKE ? OR email LIKE ? OR phone LIKE ?
+        """;
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
             String search = "%" + keyword + "%";
 
-            pstmt.setString(1, search);
-            pstmt.setString(2, search);
-            pstmt.setString(3, search);
+            ps.setString(1, search);
+            ps.setString(2, search);
+            ps.setString(3, search);
 
-            try (ResultSet rs = pstmt.executeQuery()) {
-
+            try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-
                     Member member = new Member();
 
                     member.setId(rs.getInt("id"));
                     member.setName(rs.getString("name"));
                     member.setEmail(rs.getString("email"));
                     member.setPhone(rs.getString("phone"));
-                    member.setRegistrationDate(rs.getString("registration_date"));
+                    member.setRegistrationDate(
+                            rs.getString("registration_date")
+                    );
 
                     members.add(member);
                 }
             }
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
         }
 
         return members;
     }
 
-    // Update member
     public boolean updateMember(Member member) {
+        String sql = """
+            UPDATE members
+            SET name=?, email=?, phone=?
+            WHERE id=?
+        """;
 
-        String sql = "UPDATE members SET name=?, email=?, phone=?, registration_date=? WHERE id=?";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            ps.setString(1, member.getName());
+            ps.setString(2, member.getEmail());
+            ps.setString(3, member.getPhone());
+            ps.setInt(4, member.getId());
 
-            pstmt.setString(1, member.getName());
-            pstmt.setString(2, member.getEmail());
-            pstmt.setString(3, member.getPhone());
-            pstmt.setString(4, member.getRegistrationDate());
-            pstmt.setInt(5, member.getId());
-
-            return pstmt.executeUpdate() > 0;
+            return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }
 
-    // Delete member
     public boolean deleteMember(int id) {
-
         String sql = "DELETE FROM members WHERE id=?";
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-            pstmt.setInt(1, id);
+            ps.setInt(1, id);
 
-            return pstmt.executeUpdate() > 0;
+            return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }

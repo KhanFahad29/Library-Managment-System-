@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import './App.css'
 
@@ -106,8 +107,8 @@ function App() {
                 setServerSlow(false)
             }
         }
-        checkSession()
 
+        checkSession()
         return () => clearTimeout(timer)
     }, [])
 
@@ -155,7 +156,9 @@ function App() {
         if (!currentUser) return
         setLoadingRequests(true)
         try {
-            const response = await apiFetch(isAdmin ? '/requests' : '/requests/my')
+            const response = await apiFetch(
+                isAdmin ? '/requests' : '/requests/my'
+            )
             if (!response.ok) throw new Error()
             setRequests(await response.json())
         } catch {
@@ -187,10 +190,12 @@ function App() {
                     password: loginPassword
                 })
             })
+
             if (!response.ok) {
                 setAuthMessage('Invalid email or password!')
                 return
             }
+
             setCurrentUser(await response.json())
             setLoginEmail('')
             setLoginPassword('')
@@ -216,11 +221,14 @@ function App() {
                     phone: registerPhone.trim()
                 })
             })
+
             const result = await response.text()
+
             if (!response.ok) {
                 setAuthMessage(result || 'Registration failed!')
                 return
             }
+
             setAuthMessage('Registration successful! Please login.')
             setRegisterName('')
             setRegisterEmail('')
@@ -240,6 +248,7 @@ function App() {
         } catch {
             console.log('Logout request failed.')
         }
+
         setCurrentUser(null)
         setBooks([])
         setMembers([])
@@ -260,12 +269,14 @@ function App() {
     const handleBookSubmit = async (event) => {
         event.preventDefault()
         setBookMessage('')
+
         const bookData = {
             title: bookTitle.trim(),
             author: bookAuthor.trim(),
             isbn: bookIsbn.trim(),
             quantity: Number(bookQuantity)
         }
+
         try {
             const response = await apiFetch(
                 editingBookId ? `/books/${editingBookId}` : '/books',
@@ -275,12 +286,20 @@ function App() {
                     body: JSON.stringify(bookData)
                 }
             )
+
             const result = await response.text()
+
             if (!response.ok) {
                 setBookMessage(result || 'Book operation failed.')
                 return
             }
-            setBookMessage(editingBookId ? 'Book updated successfully!' : 'Book added successfully!')
+
+            setBookMessage(
+                editingBookId
+                    ? 'Book updated successfully!'
+                    : 'Book added successfully!'
+            )
+
             resetBookForm()
             await fetchBooks()
         } catch {
@@ -299,16 +318,26 @@ function App() {
 
     const handleBookDelete = async (id) => {
         if (!window.confirm('Are you sure you want to delete this book?')) return
+
         try {
-            const response = await apiFetch(`/books/${id}`, { method: 'DELETE' })
+            const response = await apiFetch(`/books/${id}`, {
+                method: 'DELETE'
+            })
+
             const result = await response.text()
+
             if (!response.ok) {
                 setBookMessage(result || 'Failed to delete book.')
                 return
             }
+
             setBookMessage('Book deleted successfully!')
+
             if (editingBookId === id) resetBookForm()
+
             await fetchBooks()
+            await fetchLoans()
+            await fetchRequests()
         } catch {
             setBookMessage('Unable to delete book.')
         }
@@ -325,27 +354,39 @@ function App() {
     const handleMemberSubmit = async (event) => {
         event.preventDefault()
         setMemberMessage('')
+
         const memberData = {
             name: memberName.trim(),
             email: memberEmail.trim(),
             phone: memberPhone.trim(),
             registrationDate
         }
+
         try {
             const response = await apiFetch(
-                editingMemberId ? `/members/${editingMemberId}` : '/members',
+                editingMemberId
+                    ? `/members/${editingMemberId}`
+                    : '/members',
                 {
                     method: editingMemberId ? 'PUT' : 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(memberData)
                 }
             )
+
             const result = await response.text()
+
             if (!response.ok) {
                 setMemberMessage(result || 'Member operation failed.')
                 return
             }
-            setMemberMessage(editingMemberId ? 'Member updated successfully!' : 'Member added successfully!')
+
+            setMemberMessage(
+                editingMemberId
+                    ? 'Member updated successfully!'
+                    : 'Member added successfully!'
+            )
+
             resetMemberForm()
             await fetchMembers()
         } catch {
@@ -364,15 +405,23 @@ function App() {
 
     const handleMemberDelete = async (id) => {
         if (!window.confirm('Are you sure you want to delete this member?')) return
+
         try {
-            const response = await apiFetch(`/members/${id}`, { method: 'DELETE' })
+            const response = await apiFetch(`/members/${id}`, {
+                method: 'DELETE'
+            })
+
             const result = await response.text()
+
             if (!response.ok) {
                 setMemberMessage(result || 'Failed to delete member.')
                 return
             }
+
             setMemberMessage('Member deleted successfully!')
             await fetchMembers()
+            await fetchLoans()
+            await fetchRequests()
         } catch {
             setMemberMessage('Unable to delete member.')
         }
@@ -381,14 +430,17 @@ function App() {
     const handleIssueBook = async (event) => {
         event.preventDefault()
         setLoanMessage('')
+
         if (!selectedBookId || !selectedMemberId) {
             setLoanMessage('Please select a book and a member.')
             return
         }
+
         if (!dueDate || dueDate <= issueDate) {
             setLoanMessage('Due date must be after the issue date.')
             return
         }
+
         const loanData = {
             bookId: Number(selectedBookId),
             memberId: Number(selectedMemberId),
@@ -396,17 +448,21 @@ function App() {
             dueDate,
             returnDate: null
         }
+
         try {
             const response = await apiFetch('/loans/issue', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(loanData)
             })
+
             const result = await response.text()
+
             if (!response.ok) {
                 setLoanMessage(result || 'Unable to issue book.')
                 return
             }
+
             setLoanMessage(result || 'Book issued successfully!')
             setSelectedBookId('')
             setSelectedMemberId('')
@@ -420,17 +476,22 @@ function App() {
 
     const handleReturnBook = async (loanId) => {
         if (!window.confirm('Are you sure you want to return this book?')) return
+
         const returnDate = todayDate
+
         try {
             const response = await apiFetch(
                 `/loans/return/${loanId}?returnDate=${returnDate}`,
                 { method: 'PUT' }
             )
+
             const result = await response.text()
+
             if (!response.ok) {
                 setLoanMessage(result || 'Unable to return book.')
                 return
             }
+
             setLoanMessage(result || 'Book returned successfully!')
             await fetchLoans()
             await fetchBooks()
@@ -442,17 +503,21 @@ function App() {
     const handleBookRequest = async (bookId) => {
         setRequestMessage('')
         setRequestingBookId(bookId)
+
         try {
             const response = await apiFetch('/requests', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ bookId })
             })
+
             const result = await response.text()
+
             if (!response.ok) {
                 setRequestMessage(result || 'Book request failed.')
                 return
             }
+
             setRequestMessage(result || 'Book request submitted!')
             await fetchRequests()
         } catch {
@@ -493,6 +558,7 @@ function App() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ dueDate: selectedDueDate })
             })
+
             const result = await response.text()
 
             if (!response.ok) {
@@ -501,6 +567,7 @@ function App() {
             }
 
             setRequestMessage(result || 'Request approved successfully!')
+
             setApprovalDueDates(previous => {
                 const updated = { ...previous }
                 delete updated[id]
@@ -519,14 +586,21 @@ function App() {
 
     const handleRejectRequest = async (id) => {
         if (!window.confirm('Are you sure you want to reject this request?')) return
+
         setRequestMessage('')
+
         try {
-            const response = await apiFetch(`/requests/${id}/reject`, { method: 'PUT' })
+            const response = await apiFetch(`/requests/${id}/reject`, {
+                method: 'PUT'
+            })
+
             const result = await response.text()
+
             if (!response.ok) {
                 setRequestMessage(result || 'Unable to reject request.')
                 return
             }
+
             setRequestMessage(result || 'Request rejected successfully!')
             await fetchRequests()
         } catch {
@@ -546,22 +620,40 @@ function App() {
         )
     )
 
-    const getBookTitle = (id) =>
-        books.find(book => book.id === id)?.title || `Book ID: ${id}`
+    // History snapshots: deleted records ka original naam show hoga.
+    const getBookTitle = (record) => {
+        return record?.bookTitle ||
+            books.find(book => book.id === record?.bookId)?.title ||
+            'Deleted Book'
+    }
 
-    const getMemberName = (id) =>
-        members.find(member => member.id === id)?.name || `Member ID: ${id}`
+    const getMemberName = (record) => {
+        if (record?.memberId == null) {
+            return record?.memberName
+                ? `${record.memberName} (Past Member)`
+                : 'Past Member'
+        }
+
+        return members.find(member => member.id === record.memberId)?.name ||
+            record?.memberName ||
+            'Past Member'
+    }
 
     const availableBooks = books.filter(book => book.quantity > 0)
     const activeLoans = loans.filter(loan => !loan.returnDate).length
     const returnedLoans = loans.filter(loan => loan.returnDate).length
+
     const overdueLoans = loans.filter(
         loan => !loan.returnDate && loan.dueDate && loan.dueDate < todayDate
     ).length
+
     const availableCopies = books.reduce(
         (total, book) => total + Number(book.quantity || 0), 0
     )
-    const pendingRequests = requests.filter(request => request.status === 'PENDING').length
+
+    const pendingRequests = requests.filter(
+        request => request.status === 'PENDING'
+    ).length
 
     const navigate = (section) => {
         setActiveSection(section)
@@ -638,20 +730,8 @@ function App() {
                             <div className="auth-mobile-brand"><span className="auth-logo small">L</span> LibraryMS</div>
 
                             <div className="auth-tabs">
-                                <button
-                                    type="button"
-                                    className={`auth-tab ${!showRegister ? 'active' : ''}`}
-                                    onClick={() => { setShowRegister(false); setAuthMessage('') }}
-                                >
-                                    Sign in
-                                </button>
-                                <button
-                                    type="button"
-                                    className={`auth-tab ${showRegister ? 'active' : ''}`}
-                                    onClick={() => { setShowRegister(true); setAuthMessage('') }}
-                                >
-                                    Register
-                                </button>
+                                <button type="button" className={`auth-tab ${!showRegister ? 'active' : ''}`} onClick={() => { setShowRegister(false); setAuthMessage('') }}>Sign in</button>
+                                <button type="button" className={`auth-tab ${showRegister ? 'active' : ''}`} onClick={() => { setShowRegister(true); setAuthMessage('') }}>Register</button>
                             </div>
 
                             <h2>{showRegister ? 'Create your account' : 'Welcome back'}</h2>
@@ -913,26 +993,16 @@ function App() {
                                     {requests.map(request => (
                                         <tr key={request.id}>
                                             <td>#{request.id}</td>
-                                            <td className="table-primary">{getBookTitle(request.bookId)}</td>
-                                            <td>{getMemberName(request.memberId)}</td>
+                                            <td className="table-primary">{getBookTitle(request)}</td>
+                                            <td>{getMemberName(request)}</td>
                                             <td>{request.requestDate}</td>
                                             <td><span className={`status-badge ${request.status === 'APPROVED' ? 'status-approved' : request.status === 'REJECTED' ? 'status-rejected' : 'status-pending'}`}>{request.status}</span></td>
                                             <td>{request.processedDate || '—'}</td>
                                             <td>
                                                 {request.status === 'PENDING' ? (
                                                     <div className="request-actions">
-                                                        <input
-                                                            type="date"
-                                                            aria-label={`Due date for request ${request.id}`}
-                                                            min={tomorrowDate}
-                                                            value={approvalDueDates[request.id] || ''}
-                                                            onChange={e => handleApprovalDateChange(request.id, e.target.value)}
-                                                        />
-                                                        <button
-                                                            className="action-btn approve-action"
-                                                            disabled={approvingRequestId === request.id}
-                                                            onClick={() => handleApproveRequest(request.id)}
-                                                        >
+                                                        <input type="date" aria-label={`Due date for request ${request.id}`} min={tomorrowDate} value={approvalDueDates[request.id] || ''} onChange={e => handleApprovalDateChange(request.id, e.target.value)} />
+                                                        <button className="action-btn approve-action" disabled={approvingRequestId === request.id} onClick={() => handleApproveRequest(request.id)}>
                                                             {approvingRequestId === request.id ? 'Approving...' : 'Approve'}
                                                         </button>
                                                         <button className="action-btn danger-action" onClick={() => handleRejectRequest(request.id)}>Reject</button>
@@ -957,7 +1027,10 @@ function App() {
                                     <thead><tr><th>Request ID</th><th>Book</th><th>Request Date</th><th>Status</th><th>Processed Date</th></tr></thead>
                                     <tbody>
                                     {requests.map(request => (
-                                        <tr key={request.id}><td>#{request.id}</td><td className="table-primary">{getBookTitle(request.bookId)}</td><td>{request.requestDate}</td>
+                                        <tr key={request.id}>
+                                            <td>#{request.id}</td>
+                                            <td className="table-primary">{getBookTitle(request)}</td>
+                                            <td>{request.requestDate}</td>
                                             <td><span className={`status-badge ${request.status === 'APPROVED' ? 'status-approved' : request.status === 'REJECTED' ? 'status-rejected' : 'status-pending'}`}>{request.status}</span></td>
                                             <td>{request.processedDate || 'Waiting for admin'}</td>
                                         </tr>
@@ -981,8 +1054,13 @@ function App() {
                                     {loans.map(loan => {
                                         const status = loan.returnDate ? 'Returned' : loan.dueDate && loan.dueDate < todayDate ? 'Overdue' : 'Issued'
                                         return (
-                                            <tr key={loan.id}><td>#{loan.id}</td><td className="table-primary">{getBookTitle(loan.bookId)}</td>{isAdmin && <td>{getMemberName(loan.memberId)}</td>}
-                                                <td>{loan.issueDate}</td><td>{loan.dueDate}</td><td>{loan.returnDate || 'Not returned'}</td>
+                                            <tr key={loan.id}>
+                                                <td>#{loan.id}</td>
+                                                <td className="table-primary">{getBookTitle(loan)}</td>
+                                                {isAdmin && <td>{getMemberName(loan)}</td>}
+                                                <td>{loan.issueDate}</td>
+                                                <td>{loan.dueDate}</td>
+                                                <td>{loan.returnDate || 'Not returned'}</td>
                                                 <td><span className={`status-badge ${status === 'Returned' ? 'status-approved' : status === 'Overdue' ? 'status-rejected' : 'status-pending'}`}>{status}</span></td>
                                                 {isAdmin && <td>{!loan.returnDate ? <button className="action-btn" onClick={() => handleReturnBook(loan.id)}>Return Book</button> : '—'}</td>}
                                             </tr>

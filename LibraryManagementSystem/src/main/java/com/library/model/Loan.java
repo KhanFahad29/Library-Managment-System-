@@ -4,23 +4,15 @@ package com.library.model;
 public class Loan {
 
     private int id;
-    private int bookId;
-    private int memberId;
+    private Integer bookId;
+    private Integer memberId;
+    private String bookTitle;
+    private String memberName;
     private String issueDate;
     private String dueDate;
     private String returnDate;
 
     public Loan() {
-    }
-
-    public Loan(int id, int bookId, int memberId,
-                String issueDate, String dueDate, String returnDate) {
-        this.id = id;
-        this.bookId = bookId;
-        this.memberId = memberId;
-        this.issueDate = issueDate;
-        this.dueDate = dueDate;
-        this.returnDate = returnDate;
     }
 
     public int getId() {
@@ -31,20 +23,36 @@ public class Loan {
         this.id = id;
     }
 
-    public int getBookId() {
+    public Integer getBookId() {
         return bookId;
     }
 
-    public void setBookId(int bookId) {
+    public void setBookId(Integer bookId) {
         this.bookId = bookId;
     }
 
-    public int getMemberId() {
+    public Integer getMemberId() {
         return memberId;
     }
 
-    public void setMemberId(int memberId) {
+    public void setMemberId(Integer memberId) {
         this.memberId = memberId;
+    }
+
+    public String getBookTitle() {
+        return bookTitle;
+    }
+
+    public void setBookTitle(String bookTitle) {
+        this.bookTitle = bookTitle;
+    }
+
+    public String getMemberName() {
+        return memberName;
+    }
+
+    public void setMemberName(String memberName) {
+        this.memberName = memberName;
     }
 
     public String getIssueDate() {

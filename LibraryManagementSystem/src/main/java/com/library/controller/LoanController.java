@@ -13,25 +13,25 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/loans")
 @CrossOrigin(
-        origins = "http://localhost:5173",
+        originPatterns = {
+                "http://localhost:5173",
+                "https://*.vercel.app"
+        },
         allowCredentials = "true"
 )
 public class LoanController {
 
     private final LoanService loanService = new LoanService();
 
-    // Check Admin
     private boolean isAdmin(HttpSession session) {
         return session.getAttribute("userId") != null
                 && "ADMIN".equals(session.getAttribute("userRole"));
     }
 
-    // Check Login
     private boolean isLoggedIn(HttpSession session) {
         return session.getAttribute("userId") != null;
     }
 
-    // Get loans
     @GetMapping
     public ResponseEntity<?> getAllLoans(HttpSession session) {
 
@@ -59,7 +59,6 @@ public class LoanController {
         );
     }
 
-    // Issue a book (Admin only)
     @PostMapping("/issue")
     public ResponseEntity<String> issueBook(
             @RequestBody Loan loan,
@@ -85,7 +84,6 @@ public class LoanController {
                 .body("Failed to issue book!");
     }
 
-    // Return a book (Admin only)
     @PutMapping("/return/{id}")
     public ResponseEntity<String> returnBook(
             @PathVariable int id,
