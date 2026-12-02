@@ -9,6 +9,8 @@ const apiFetch = (url, options = {}) =>
 function App() {
   const [currentUser, setCurrentUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
+  const [serverSlow, setServerSlow] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [authMessage, setAuthMessage] = useState('')
   const [loginEmail, setLoginEmail] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
@@ -86,6 +88,11 @@ function App() {
   })()
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setAuthLoading(false)
+      setServerSlow(true)
+    }, 3000)
+
     const checkSession = async () => {
       try {
         const response = await apiFetch('/auth/me')
@@ -93,10 +100,14 @@ function App() {
       } catch {
         console.log('No active login session.')
       } finally {
+        clearTimeout(timer)
         setAuthLoading(false)
+        setServerSlow(false)
       }
     }
     checkSession()
+
+    return () => clearTimeout(timer)
   }, [])
 
   const fetchBooks = async () => {
@@ -165,6 +176,7 @@ function App() {
   const handleLogin = async (event) => {
     event.preventDefault()
     setAuthMessage('')
+    setSubmitting(true)
     try {
       const response = await apiFetch('/auth/login', {
         method: 'POST',
@@ -183,12 +195,15 @@ function App() {
       setLoginPassword('')
     } catch {
       setAuthMessage('Unable to connect to backend.')
+    } finally {
+      setSubmitting(false)
     }
   }
 
   const handleRegister = async (event) => {
     event.preventDefault()
     setAuthMessage('')
+    setSubmitting(true)
     try {
       const response = await apiFetch('/auth/register', {
         method: 'POST',
@@ -213,6 +228,8 @@ function App() {
       setShowRegister(false)
     } catch {
       setAuthMessage('Unable to connect to backend.')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -597,24 +614,24 @@ function App() {
             <section className="auth-showcase">
               <div className="auth-showcase-content">
                 <div className="auth-logo">L</div>
-                <p className="auth-kicker">LIBRARY MANAGEMENT SYSTEM</p>
+                <p className="auth-kicker">Library management system</p>
                 <h1>Your library,<br />made simpler.</h1>
                 <p className="auth-showcase-text">
                   Discover books, manage borrowing requests and keep your library activity organized in one place.
                 </p>
                 <div className="auth-feature-list">
-                  <span><i>✓</i> Browse the book collection</span>
-                  <span><i>✓</i> Track requests and loans</span>
-                  <span><i>✓</i> Simple library management</span>
+                  <span><i />Browse the book collection</span>
+                  <span><i />Track requests and loans</span>
+                  <span><i />Simple library management</span>
                 </div>
               </div>
-              <div className="auth-showcase-footer">LIBRARYMS · 2026</div>
+              <div className="auth-showcase-footer">LibraryMS, 2026</div>
             </section>
 
             <section className="auth-form-side">
               <div className="auth-form-inner">
                 <div className="auth-mobile-brand"><span className="auth-logo small">L</span> LibraryMS</div>
-                <p className="auth-kicker form-kicker">{showRegister ? 'GET STARTED' : 'WELCOME BACK'}</p>
+                <p className="auth-kicker form-kicker">{showRegister ? 'Get started' : 'Welcome back'}</p>
                 <h2>{showRegister ? 'Create your account' : 'Sign in to LibraryMS'}</h2>
                 <p className="auth-subtitle">
                   {showRegister
@@ -660,11 +677,18 @@ function App() {
                       </div>
                   )}
 
-                  <button className="primary-btn auth-submit" type="submit">
-                    {showRegister ? 'Create Account' : 'Sign In'}
-                    <span>→</span>
+                  <button className="primary-btn auth-submit" type="submit" disabled={submitting}>
+                    {submitting
+                        ? (showRegister ? 'Creating account...' : 'Signing in...')
+                        : (showRegister ? 'Create Account' : 'Sign In')}
                   </button>
                 </form>
+
+                {serverSlow && (
+                    <p className="message auth-message">
+                      The server is starting up and can take up to a minute. You can sign in now, it will go through once the server is ready.
+                    </p>
+                )}
 
                 {authMessage && <p className="message auth-message">{authMessage}</p>}
 
@@ -690,7 +714,7 @@ function App() {
         <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
           <div className="brand">
             <div className="brand-mark">L</div>
-            <div><strong>LibraryMS</strong><small>LIBRARY PORTAL</small></div>
+            <div><strong>LibraryMS</strong><small>Library portal</small></div>
           </div>
 
           <div className="sidebar-user">
@@ -702,7 +726,7 @@ function App() {
           </div>
 
           <nav className="side-navigation">
-            <p className="menu-heading">MENU</p>
+            <p className="menu-heading">Menu</p>
             {menuItems.map(item => (
                 <button
                     key={item.id}
@@ -720,14 +744,14 @@ function App() {
               <strong>LibraryMS</strong>
               <span>Library Management System</span>
             </div>
-            <button className="logout-btn" onClick={handleLogout}>↪ <span>Log out</span></button>
+            <button className="logout-btn" onClick={handleLogout}>Log out</button>
           </div>
         </aside>
 
         <main className="main-area">
           <header className="topbar">
             <div className="topbar-left">
-              <button className="mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Open menu">☰</button>
+              <button className="mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Open menu">Menu</button>
               <div>
                 <span className="breadcrumb">LibraryMS</span>
                 <strong>{pageTitles[activeSection] || 'Dashboard'}</strong>
@@ -738,7 +762,7 @@ function App() {
                 <div className="avatar small-avatar">{(currentUser.name || 'U').charAt(0).toUpperCase()}</div>
                 <span>{currentUser.name}</span>
               </div>
-              <span className="role-label">{isAdmin ? 'ADMIN' : 'STUDENT'}</span>
+              <span className="role-label">{isAdmin ? 'Admin' : 'Student'}</span>
             </div>
           </header>
 
@@ -747,12 +771,11 @@ function App() {
                 <>
                   <div className="page-heading">
                     <div>
-                      <p className="eyebrow">OVERVIEW</p>
                       <h1>Welcome back, {currentUser.name}</h1>
                       <p>Here is what's happening in your library today.</p>
                     </div>
                     <button className="secondary-btn" onClick={() => { fetchBooks(); fetchLoans(); fetchRequests(); if (isAdmin) fetchMembers() }}>
-                      ↻ Refresh Data
+                      Refresh data
                     </button>
                   </div>
 
@@ -770,7 +793,7 @@ function App() {
                   <div className="content-panel">
                     <div className="panel-heading">
                       <div><h2>Recent Books</h2><p>Latest books in the library collection</p></div>
-                      <button className="text-btn" onClick={() => navigate('books')}>View all books →</button>
+                      <button className="text-btn" onClick={() => navigate('books')}>View all books</button>
                     </div>
                     <div className="table-wrap">
                       <table>
@@ -789,7 +812,7 @@ function App() {
                   </div>
 
                   <div className="content-panel">
-                    <div className="panel-heading"><div><h2>Loan Summary</h2><p>Current book issue activity</p></div><button className="text-btn" onClick={() => navigate('loans')}>View loans →</button></div>
+                    <div className="panel-heading"><div><h2>Loan Summary</h2><p>Current book issue activity</p></div><button className="text-btn" onClick={() => navigate('loans')}>View loans</button></div>
                     <div className="summary-row">
                       <div><span>Active</span><strong>{activeLoans}</strong></div>
                       <div><span>Returned</span><strong>{returnedLoans}</strong></div>
@@ -802,8 +825,8 @@ function App() {
             {activeSection === 'books' && (
                 <div className="content-panel">
                   <div className="panel-heading">
-                    <div><p className="eyebrow">COLLECTION</p><h1>{isAdmin ? 'Manage Books' : 'Library Books'}</h1><p>{isAdmin ? 'View, search, update and manage your book collection.' : 'Browse available books and request the ones you need.'}</p></div>
-                    {isAdmin && <button className="primary-btn" onClick={() => { resetBookForm(); navigate('add-book') }}>+ Add New Book</button>}
+                    <div><h1>{isAdmin ? 'Manage Books' : 'Library Books'}</h1><p>{isAdmin ? 'View, search, update and manage your book collection.' : 'Browse available books and request the ones you need.'}</p></div>
+                    {isAdmin && <button className="primary-btn" onClick={() => { resetBookForm(); navigate('add-book') }}>Add New Book</button>}
                   </div>
                   <div className="table-toolbar">
                     <input className="table-search" value={bookSearch} onChange={e => setBookSearch(e.target.value)} placeholder="Search title, author or ISBN..." />
@@ -834,7 +857,7 @@ function App() {
 
             {activeSection === 'members' && isAdmin && (
                 <div className="content-panel">
-                  <div className="panel-heading"><div><p className="eyebrow">PEOPLE</p><h1>Library Members</h1><p>Manage registered library members.</p></div><button className="primary-btn" onClick={() => { resetMemberForm(); navigate('add-member') }}>+ Add Member</button></div>
+                  <div className="panel-heading"><div><h1>Library Members</h1><p>Manage registered library members.</p></div><button className="primary-btn" onClick={() => { resetMemberForm(); navigate('add-member') }}>Add Member</button></div>
                   <div className="table-toolbar"><input className="table-search" value={memberSearch} onChange={e => setMemberSearch(e.target.value)} placeholder="Search name, email or phone..." /><span>{filteredMembers.length} member(s) found</span></div>
                   {memberMessage && <p className="message">{memberMessage}</p>}
                   {loadingMembers ? <p className="loading-text">Loading members...</p> : (
@@ -855,7 +878,7 @@ function App() {
 
             {activeSection === 'requests' && isAdmin && (
                 <div className="content-panel">
-                  <div className="panel-heading"><div><p className="eyebrow">BORROWING</p><h1>Student Book Requests</h1><p>Choose a due date before approving each request.</p></div><span className="count-pill">{pendingRequests} Pending</span></div>
+                  <div className="panel-heading"><div><h1>Student Book Requests</h1><p>Choose a due date before approving each request.</p></div><span className="count-pill">{pendingRequests} Pending</span></div>
                   {requestMessage && <p className="message">{requestMessage}</p>}
                   {loadingRequests ? <p className="loading-text">Loading requests...</p> : (
                       <div className="table-wrap"><table className="requests-table">
@@ -901,7 +924,7 @@ function App() {
 
             {activeSection === 'my-requests' && isStudent && (
                 <div className="content-panel">
-                  <div className="panel-heading"><div><p className="eyebrow">MY LIBRARY</p><h1>My Book Requests</h1><p>Track the status of your book requests.</p></div><span className="count-pill">{pendingRequests} Pending</span></div>
+                  <div className="panel-heading"><div><h1>My Book Requests</h1><p>Track the status of your book requests.</p></div><span className="count-pill">{pendingRequests} Pending</span></div>
                   {requestMessage && <p className="message">{requestMessage}</p>}
                   {loadingRequests ? <p className="loading-text">Loading requests...</p> : (
                       <div className="table-wrap"><table>
@@ -922,7 +945,7 @@ function App() {
 
             {activeSection === 'loans' && (
                 <div className="content-panel">
-                  <div className="panel-heading"><div><p className="eyebrow">TRANSACTIONS</p><h1>{isAdmin ? 'Book Issues & Returns' : 'My Loan History'}</h1><p>{isAdmin ? 'View issued books and manage returns.' : 'View your issued books and return history.'}</p></div></div>
+                  <div className="panel-heading"><div><h1>{isAdmin ? 'Book Issues & Returns' : 'My Loan History'}</h1><p>{isAdmin ? 'View issued books and manage returns.' : 'View your issued books and return history.'}</p></div></div>
                   <div className="mini-stats"><div><span>Total</span><strong>{loans.length}</strong></div><div><span>Active</span><strong>{activeLoans}</strong></div><div><span>Returned</span><strong>{returnedLoans}</strong></div><div><span>Overdue</span><strong>{overdueLoans}</strong></div></div>
                   {loanMessage && <p className="message">{loanMessage}</p>}
                   {loadingLoans ? <p className="loading-text">Loading loans...</p> : (
@@ -948,7 +971,7 @@ function App() {
 
             {activeSection === 'add-book' && isAdmin && (
                 <div className="content-panel form-panel">
-                  <div className="panel-heading"><div><p className="eyebrow">BOOK MANAGEMENT</p><h1>{editingBookId ? 'Update Book' : 'Add New Book'}</h1><p>Enter the book information below.</p></div></div>
+                  <div className="panel-heading"><div><h1>{editingBookId ? 'Update Book' : 'Add New Book'}</h1><p>Enter the book information below.</p></div></div>
                   <form className="data-form" onSubmit={handleBookSubmit}>
                     <div className="form-grid">
                       <div className="field"><label>Book Title</label><input value={bookTitle} onChange={e => setBookTitle(e.target.value)} placeholder="Enter book title" required /></div>
@@ -964,7 +987,7 @@ function App() {
 
             {activeSection === 'add-member' && isAdmin && (
                 <div className="content-panel form-panel">
-                  <div className="panel-heading"><div><p className="eyebrow">MEMBER MANAGEMENT</p><h1>{editingMemberId ? 'Update Member' : 'Register New Member'}</h1><p>Enter member information below.</p></div></div>
+                  <div className="panel-heading"><div><h1>{editingMemberId ? 'Update Member' : 'Register New Member'}</h1><p>Enter member information below.</p></div></div>
                   <form className="data-form" onSubmit={handleMemberSubmit}>
                     <div className="form-grid">
                       <div className="field"><label>Member Name</label><input value={memberName} onChange={e => setMemberName(e.target.value)} placeholder="Enter full name" required /></div>
@@ -980,7 +1003,7 @@ function App() {
 
             {activeSection === 'issue-book' && isAdmin && (
                 <div className="content-panel form-panel">
-                  <div className="panel-heading"><div><p className="eyebrow">LOAN MANAGEMENT</p><h1>Issue a Book</h1><p>Select a book and member to create a new loan.</p></div></div>
+                  <div className="panel-heading"><div><h1>Issue a Book</h1><p>Select a book and member to create a new loan.</p></div></div>
                   <form className="data-form" onSubmit={handleIssueBook}>
                     <div className="form-grid">
                       <div className="field"><label>Select Book</label><select value={selectedBookId} onChange={e => setSelectedBookId(e.target.value)} required><option value="">Choose a book</option>{availableBooks.map(book => <option key={book.id} value={book.id}>{book.title} — Available: {book.quantity}</option>)}</select></div>
@@ -994,7 +1017,7 @@ function App() {
                 </div>
             )}
 
-            <footer className="app-footer">LibraryMS <span>·</span> Library Management System <span>·</span> 2026</footer>
+            <footer className="app-footer">LibraryMS, Library Management System, 2026</footer>
           </div>
         </main>
       </div>
