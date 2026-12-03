@@ -141,5 +141,5 @@ The image uses the `PORT` environment variable if it is set (this is how Render 
 
 ## Authors
 
-- Muhammad Fahad Khan
+- Hafiz Muhammad Fahad Ullah Khan
 - Ahmad Bilal
