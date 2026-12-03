@@ -1,27 +1,50 @@
 # Library Management System
 
-A full-stack library management web application. Admins manage books, members and loans. Students browse the catalogue and request books.
+A full-stack Library Management System that allows administrators to manage books, members, and loans, while students can browse the book catalogue, register, log in, and request books online.
 
-- **Backend:** Spring Boot 3.5 (Java 21), REST API, SQLite
-- **Frontend:** React 19 + Vite
-- **Auth:** session-based login with two roles, `ADMIN` and `STUDENT`
+## Technologies Used
+
+| Component | Technology |
+|---|---|
+| Backend | Spring Boot 3.5 |
+| Programming Language | Java 21 |
+| Frontend | React 19 + Vite |
+| Database | SQLite |
+| API | REST API |
+| Authentication | Session-based authentication |
+| Build Tool | Maven |
+| Deployment | Render + Vercel |
+| Version Control | Git + GitHub |
 
 ## Features
 
-**Admin**
-- Add, edit, delete and search books
-- Add, edit, delete and search members
-- Issue and return books (loan tracking with issue, due and return dates)
-- Approve or reject book requests from students
+### Admin Features
+- Add, update, delete, and search books.
+- Add, update, delete, and search members.
+- Issue books to members.
+- Return issued books.
+- Track loan history, including issue, due, and return dates.
+- Approve or reject student book requests.
+- Manage library records through the admin dashboard.
 
-**Student**
-- Register and log in
-- Browse and search the book catalogue
-- Request books and track the status of their requests
+### Student Features
+- Register and log in securely.
+- Browse the available book catalogue.
+- Search for books.
+- Submit book requests.
+- Track the status of submitted requests.
 
-## Project structure
+### Additional Features
+- Role-based access control (`ADMIN` and `STUDENT`).
+- Session-based authentication.
+- RESTful API architecture.
+- Database initialization on application startup.
+- Loan and book request history preservation.
+- Responsive React frontend.
 
-```
+## Project Structure
+
+```text
 SDA PROJECT/
 │
 ├── LibraryManagementSystem/
@@ -29,45 +52,41 @@ SDA PROJECT/
 │   ├── Dockerfile
 │   ├── library.db
 │   │
-│   └── src/
-│       └── main/
-│           └── java/
-│               └── com/
-│                   └── library/
-│                       ├── Main.java
-│                       ├── AdminSetup.java
-│                       │
-│                       ├── controller/
-│                       │   ├── LoginController.java
-│                       │   ├── MemberController.java
-│                       │   ├── BookController.java
-│                       │   ├── LoanController.java
-│                       │   └── BookRequestController.java
-│                       │
-│                       ├── service/
-│                       │   ├── MemberService.java
-│                       │   ├── BookService.java
-│                       │   ├── LoanService.java
-│                       │   └── BookRequestService.java
-│                       │
-│                       ├── dao/
-│                       │   ├── UserDAO.java
-│                       │   ├── MemberDAO.java
-│                       │   ├── BookDAO.java
-│                       │   ├── LoanDAO.java
-│                       │   └── BookRequestDAO.java
-│                       │
-│                       ├── model/
-│                       │   ├── User.java
-│                       │   ├── Member.java
-│                       │   ├── Book.java
-│                       │   ├── Loan.java
-│                       │   └── BookRequest.java
-│                       │
-│                       └── util/
-│                           ├── DatabaseConnection.java
-│                           ├── DatabaseInitializer.java
-│                           └── PasswordUtil.java
+│   └── src/main/java/com/library/
+│       ├── Main.java
+│       ├── AdminSetup.java
+│       │
+│       ├── controller/
+│       │   ├── LoginController.java
+│       │   ├── MemberController.java
+│       │   ├── BookController.java
+│       │   ├── LoanController.java
+│       │   └── BookRequestController.java
+│       │
+│       ├── service/
+│       │   ├── MemberService.java
+│       │   ├── BookService.java
+│       │   ├── LoanService.java
+│       │   └── BookRequestService.java
+│       │
+│       ├── dao/
+│       │   ├── UserDAO.java
+│       │   ├── MemberDAO.java
+│       │   ├── BookDAO.java
+│       │   ├── LoanDAO.java
+│       │   └── BookRequestDAO.java
+│       │
+│       ├── model/
+│       │   ├── User.java
+│       │   ├── Member.java
+│       │   ├── Book.java
+│       │   ├── Loan.java
+│       │   └── BookRequest.java
+│       │
+│       └── util/
+│           ├── DatabaseConnection.java
+│           ├── DatabaseInitializer.java
+│           └── PasswordUtil.java
 │
 └── library-website/
     ├── package.json
@@ -77,75 +96,160 @@ SDA PROJECT/
         └── App.css
 ```
 
-The backend follows a layered design: **controller -> service -> DAO -> database**.
+## System Architecture
+
+The backend follows a layered architecture:
+
+**Controller → Service → DAO → Database**
+
+- **Controller Layer:** Handles incoming HTTP requests and API responses.
+- **Service Layer:** Contains application business logic.
+- **DAO Layer:** Handles database operations.
+- **Model Layer:** Defines application data objects.
+- **Database Layer:** Stores books, members, users, loans, and book requests.
 
 ## Prerequisites
 
-- Java 21 (JDK)
-- Maven 3.9+ (or IntelliJ IDEA, which includes it)
-- Node.js 18 or newer, with npm
+Install the following before running the project:
 
-## Run locally
+- Java Development Kit (JDK) 21
+- Maven 3.9 or newer
+- Node.js 18 or newer
+- npm
+- IntelliJ IDEA or another Java IDE (optional)
 
-### 1. Start the backend
+## Running the Project Locally
+
+### 1. Start the Backend
+
+Open a terminal and navigate to the backend directory:
 
 ```bash
 cd LibraryManagementSystem
+```
+
+Run the Spring Boot application:
+
+```bash
 mvn spring-boot:run
 ```
 
-The API runs at **http://localhost:8081**. Tables are created automatically on startup if they are missing.
+The backend API will be available at:
 
-Run the backend from inside the `LibraryManagementSystem` folder. The database path is relative (`jdbc:sqlite:library.db`).
-
-### 2. Point the frontend at your local backend
-
-In `library-website/src/App.jsx`, set the API address:
-
-```js
-const API = 'http://localhost:8081/api'
+```text
+http://localhost:8081
 ```
 
-The default value points to the deployed Render server. Change it back before you deploy.
+Database tables are initialized automatically when the application starts, if they do not already exist.
 
-### 3. Start the frontend
+**Important:** Run the backend from inside the `LibraryManagementSystem` directory because the SQLite database path is relative:
+
+```text
+jdbc:sqlite:library.db
+```
+
+### 2. Configure the Frontend API
+
+Open:
+
+```text
+library-website/src/App.jsx
+```
+
+For local development, set:
+
+```javascript
+const API = 'http://localhost:8081/api';
+```
+
+Before deploying, restore the production backend URL.
+
+### 3. Start the Frontend
+
+Open another terminal and navigate to the frontend directory:
 
 ```bash
 cd library-website
+```
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-Open **http://localhost:5173**. Use this exact address, because the backend only allows CORS requests from `http://localhost:5173`.
+Open the application:
 
-## Default admin account
+```text
+http://localhost:5173
+```
+
+Use this exact address for local testing because the backend CORS configuration allows this origin.
+
+## Default Admin Account
+
+For an empty database, the default administrator account can be created using `AdminSetup.java`.
 
 | Field | Value |
 |---|---|
 | Email | `admin@library.com` |
 | Password | `Admin@12345` |
+| Role | `ADMIN` |
 
-If you start with an empty database, run `AdminSetup.java` once to create this account. Change the password for any real deployment.
+**Security Note:** Change the default administrator password before using the application in a real environment.
 
-## API overview
+## API Endpoints
 
-| Area | Base path | Main endpoints |
+| Module | Endpoint | Description |
 |---|---|---|
-| Auth | `/api/auth` | `POST /login`, `POST /register`, `GET /me`, `POST /logout` |
-| Books | `/api/books` | list, add, `GET /search`, `PUT /{id}`, `DELETE /{id}` |
-| Members | `/api/members` | list, add, `GET /search`, `PUT /{id}`, `DELETE /{id}` |
-| Loans | `/api/loans` | `POST /issue`, `PUT /return/{id}`, list |
-| Requests | `/api/requests` | create, `GET /my`, `PUT /{id}/approve`, `PUT /{id}/reject` |
+| Authentication | `/api/auth/login` | User login |
+| Authentication | `/api/auth/register` | Student registration |
+| Authentication | `/api/auth/me` | Get logged-in user |
+| Authentication | `/api/auth/logout` | User logout |
+| Books | `/api/books` | List and add books |
+| Books | `/api/books/search` | Search books |
+| Books | `/api/books/{id}` | Update or delete a book |
+| Members | `/api/members` | List and add members |
+| Members | `/api/members/search` | Search members |
+| Members | `/api/members/{id}` | Update or delete a member |
+| Loans | `/api/loans/issue` | Issue a book |
+| Loans | `/api/loans/return/{id}` | Return a book |
+| Requests | `/api/requests` | Submit a book request |
+| Requests | `/api/requests/my` | View student requests |
+| Requests | `/api/requests/{id}/approve` | Approve a request |
+| Requests | `/api/requests/{id}/reject` | Reject a request |
 
-Admin-only actions are checked on the server using the logged-in session's role.
+Administrative operations are protected by server-side session and role checks.
 
 ## Database
 
-SQLite file `library.db` with these tables: `books`, `members`, `loans`, `users`, `book_requests`.
+The application uses SQLite for data storage.
 
-## Configuration notes
+The database contains the following main tables:
 
-`src/main/resources/application.properties`:
+- `books` – Stores book information.
+- `members` – Stores library member information.
+- `users` – Stores user login credentials and roles.
+- `loans` – Stores book issue and return records.
+- `book_requests` – Stores student book requests and their statuses.
+
+Loan and request records retain historical book and member information when related records are deleted.
+
+## Configuration
+
+The backend configuration is located at:
+
+```text
+src/main/resources/application.properties
+```
+
+Example:
 
 ```properties
 server.port=8081
@@ -153,30 +257,58 @@ server.servlet.session.cookie.same-site=none
 server.servlet.session.cookie.secure=true
 ```
 
-The cookie settings are needed for a deployed site (HTTPS, frontend and backend on different domains). If login does not persist locally (for example in Safari), comment out the last two lines while testing, and restore them before deploying.
+For local development over HTTP, configure the session cookies appropriately. For production deployment over HTTPS, use secure cookie settings.
 
-## Docker (backend only)
+## Docker Deployment
+
+Build the backend Docker image:
 
 ```bash
 cd LibraryManagementSystem
 docker build -t library-backend .
+```
+
+Run the container:
+
+```bash
 docker run -p 8081:8081 library-backend
 ```
 
-The image uses the `PORT` environment variable if it is set (this is how Render provides the port), otherwise 8081.
+The Docker configuration supports the `PORT` environment variable used by Render, with port `8081` as the default.
+
+**Database Note:** The SQLite database inside a Docker container requires persistent storage for production data. A normal container filesystem may not retain changes across redeployments.
+
+## Deployment
+
+The project is deployed using:
+
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend | Render |
+| Source Code | GitHub |
+
+- **Frontend:** https://library-website-ruddy.vercel.app/
+- **Backend:** https://library-managment-system-36nl.onrender.com
+- **GitHub Repository:** https://github.com/KhanFahad29/Library-Managment-System-
 
 ## Troubleshooting
 
-| Problem | Fix |
+| Problem | Possible Solution |
 |---|---|
-| Frontend shows data from the old server | `API` in `App.jsx` still points to Render |
-| Browser shows a CORS error | Open the site at `http://localhost:5173`, not `127.0.0.1` |
-| Port 8081 already in use | Stop the other program, or run with `--server.port=8082` and update `API` |
-| `Database connection failed` | Start the backend from inside `LibraryManagementSystem` |
-| Login works but you are logged out on refresh | Comment out the secure cookie lines (see Configuration notes) |
-| Build errors about Java version | Check that `java -version` shows 21 |
+| Frontend displays old server data | Check the API URL in `App.jsx`. |
+| CORS error | Use `http://localhost:5173` for local testing. |
+| Port 8081 already in use | Stop the other process or configure another port. |
+| Database connection failed | Run the backend from the `LibraryManagementSystem` directory. |
+| Login session does not persist | Check session cookie and CORS configuration. |
+| Java version error | Verify that `java -version` reports Java 21. |
+| Backend takes time to respond | A free Render instance may be waking up after inactivity. |
 
 ## Authors
 
-- Hafiz Muhammad Fahad Ullah Khan
-- Ahmad Bilal
+- **Hafiz Muhammad Fahad Ullah Khan**
+- **Ahmad Bilal**
+
+---
+
+**Library Management System**  
