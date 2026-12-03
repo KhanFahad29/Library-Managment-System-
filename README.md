@@ -23,21 +23,58 @@ A full-stack library management web application. Admins manage books, members an
 
 ```
 SDA PROJECT/
-|-- LibraryManagementSystem/        Backend (Spring Boot)
-|   |-- pom.xml
-|   |-- Dockerfile
-|   |-- library.db                  SQLite database
-|   `-- src/main/java/com/library/
-|       |-- Main.java               Application entry point
-|       |-- AdminSetup.java         One-time admin account creator
-|       |-- controller/             REST endpoints
-|       |-- service/                Business logic
-|       |-- dao/                    Database access
-|       |-- model/                  Data classes
-|       `-- util/                   DB connection, table setup, password hashing
-`-- library-website/                Frontend (React + Vite)
-    |-- package.json
-    `-- src/App.jsx
+│
+├── LibraryManagementSystem/
+│   ├── pom.xml
+│   ├── Dockerfile
+│   ├── library.db
+│   │
+│   └── src/
+│       └── main/
+│           └── java/
+│               └── com/
+│                   └── library/
+│                       ├── Main.java
+│                       ├── AdminSetup.java
+│                       │
+│                       ├── controller/
+│                       │   ├── LoginController.java
+│                       │   ├── MemberController.java
+│                       │   ├── BookController.java
+│                       │   ├── LoanController.java
+│                       │   └── BookRequestController.java
+│                       │
+│                       ├── service/
+│                       │   ├── MemberService.java
+│                       │   ├── BookService.java
+│                       │   ├── LoanService.java
+│                       │   └── BookRequestService.java
+│                       │
+│                       ├── dao/
+│                       │   ├── UserDAO.java
+│                       │   ├── MemberDAO.java
+│                       │   ├── BookDAO.java
+│                       │   ├── LoanDAO.java
+│                       │   └── BookRequestDAO.java
+│                       │
+│                       ├── model/
+│                       │   ├── User.java
+│                       │   ├── Member.java
+│                       │   ├── Book.java
+│                       │   ├── Loan.java
+│                       │   └── BookRequest.java
+│                       │
+│                       └── util/
+│                           ├── DatabaseConnection.java
+│                           ├── DatabaseInitializer.java
+│                           └── PasswordUtil.java
+│
+└── library-website/
+    ├── package.json
+    ├── index.html
+    └── src/
+        ├── App.jsx
+        └── App.css
 ```
 
 The backend follows a layered design: **controller -> service -> DAO -> database**.
